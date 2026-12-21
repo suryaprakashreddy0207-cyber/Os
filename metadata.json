@@ -1,0 +1,6 @@
+{
+  "name": "MyGen",
+  "description": "Voice-activated agentic AI assistant with Gemini intelligence, multimodal tools, and action automation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
