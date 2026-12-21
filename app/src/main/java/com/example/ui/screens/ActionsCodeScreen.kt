@@ -4,10 +4,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -42,6 +42,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,6 +51,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -85,60 +88,103 @@ fun ActionsCodeScreen(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .widthIn(max = 820.dp)
-            .padding(horizontal = 16.dp),
-    ) {
-        Text(
-            text = "Actions & Code",
-            style = MaterialTheme.typography.displayMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
-        )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isSplitLaptop = maxWidth >= 900.dp
 
-        TabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = ObsidianContainer,
-            contentColor = NeonCyan,
-            indicator = { positions ->
-                TabRowDefaults.SecondaryIndicator(
-                    modifier = Modifier.tabIndicatorOffset(positions[selectedTab]),
-                    color = NeonCyan,
-                )
-            },
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = if (isSplitLaptop) 1240.dp else 820.dp)
+                .padding(horizontal = if (isSplitLaptop) 20.dp else 16.dp),
         ) {
-            Tab(
-                selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
-                text = { Text("Action Queue") },
-                icon = { Icon(Icons.Rounded.RocketLaunch, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                modifier = Modifier.testTag("tab_action_queue"),
+            Text(
+                text = "Actions & Code",
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
             )
-            Tab(
-                selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
-                text = { Text("Code Vault") },
-                icon = { Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                modifier = Modifier.testTag("tab_code_vault"),
-            )
-        }
 
-        if (selectedTab == 0) {
-            ActionsListPane(
-                state = actionsState,
-                onUpdateStatus = onUpdateActionStatus,
-                onDelete = onDeleteAction,
-            )
-        } else {
-            CodeVaultPane(
-                snippetsState = snippetsState,
-                codeToolState = codeToolState,
-                onContinueCode = onContinueCode,
-                onDeleteSnippet = onDeleteSnippet,
-            )
+            if (isSplitLaptop) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.weight(0.42f).fillMaxHeight()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        ) {
+                            Icon(Icons.Rounded.RocketLaunch, contentDescription = null, tint = SolarAmber, modifier = Modifier.size(18.dp))
+                            Text("Action Queue", style = MaterialTheme.typography.titleMedium, color = NeonCyan)
+                        }
+                        ActionsListPane(
+                            state = actionsState,
+                            onUpdateStatus = onUpdateActionStatus,
+                            onDelete = onDeleteAction,
+                        )
+                    }
+                    Column(modifier = Modifier.weight(0.58f).fillMaxHeight()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        ) {
+                            Icon(Icons.Rounded.Code, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(18.dp))
+                            Text("Code Vault & Continuation IDE", style = MaterialTheme.typography.titleMedium, color = NeonCyan)
+                        }
+                        CodeVaultPane(
+                            snippetsState = snippetsState,
+                            codeToolState = codeToolState,
+                            onContinueCode = onContinueCode,
+                            onDeleteSnippet = onDeleteSnippet,
+                        )
+                    }
+                }
+            } else {
+                TabRow(
+                    selectedTabIndex = selectedTab,
+                    containerColor = ObsidianContainer,
+                    contentColor = NeonCyan,
+                    indicator = { positions ->
+                        TabRowDefaults.SecondaryIndicator(
+                            modifier = Modifier.tabIndicatorOffset(positions[selectedTab]),
+                            color = NeonCyan,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                ) {
+                    Tab(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        text = { Text("Action Queue") },
+                        icon = { Icon(Icons.Rounded.RocketLaunch, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        modifier = Modifier.testTag("tab_action_queue"),
+                    )
+                    Tab(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        text = { Text("Code Vault") },
+                        icon = { Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        modifier = Modifier.testTag("tab_code_vault"),
+                    )
+                }
+
+                if (selectedTab == 0) {
+                    ActionsListPane(
+                        state = actionsState,
+                        onUpdateStatus = onUpdateActionStatus,
+                        onDelete = onDeleteAction,
+                    )
+                } else {
+                    CodeVaultPane(
+                        snippetsState = snippetsState,
+                        codeToolState = codeToolState,
+                        onContinueCode = onContinueCode,
+                        onDeleteSnippet = onDeleteSnippet,
+                    )
+                }
+            }
         }
     }
 }
@@ -211,10 +257,13 @@ private fun ActionsListPane(
                                         )
                                     }
                                     Row {
-                                        IconButton(onClick = {
-                                            val next = if (status == ActionStatus.COMPLETED) ActionStatus.PENDING else ActionStatus.COMPLETED
-                                            onUpdateStatus(action.id, next)
-                                        }) {
+                                        IconButton(
+                                            onClick = {
+                                                val next = if (status == ActionStatus.COMPLETED) ActionStatus.PENDING else ActionStatus.COMPLETED
+                                                onUpdateStatus(action.id, next)
+                                            },
+                                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                                        ) {
                                             Icon(
                                                 Icons.Rounded.CheckCircle,
                                                 contentDescription = "Mark complete",
@@ -222,7 +271,10 @@ private fun ActionsListPane(
                                                 modifier = Modifier.size(20.dp),
                                             )
                                         }
-                                        IconButton(onClick = { onDelete(action.id) }) {
+                                        IconButton(
+                                            onClick = { onDelete(action.id) },
+                                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                                        ) {
                                             Icon(
                                                 Icons.Rounded.DeleteOutline,
                                                 contentDescription = "Delete action",
@@ -306,7 +358,9 @@ private fun CodeVaultPane(
                                 shape = RoundedCornerShape(10.dp),
                                 color = if (selected) NeonCyan.copy(alpha = 0.16f) else ObsidianVoid,
                                 border = BorderStroke(1.dp, if (selected) NeonCyan else ObsidianOutline),
-                                modifier = Modifier.minimumInteractiveComponentSize(),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .pointerHoverIcon(PointerIcon.Hand),
                             ) {
                                 Text(
                                     text = lang,
@@ -323,7 +377,7 @@ private fun CodeVaultPane(
                         label = { Text("Paste existing code here...") },
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
                         minLines = 4,
-                        maxLines = 8,
+                        maxLines = 10,
                         modifier = Modifier.fillMaxWidth().testTag("code_source_input"),
                     )
                     OutlinedTextField(
@@ -338,7 +392,11 @@ private fun CodeVaultPane(
                         enabled = sourceCode.isNotBlank() && codeToolState !is StreamToolState.Loading,
                         colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = ObsidianVoid),
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(50.dp).testTag("continue_code_button"),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .testTag("continue_code_button"),
                     ) {
                         Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -390,14 +448,20 @@ private fun CodeVaultPane(
                                         Text(snippet.title, style = MaterialTheme.typography.titleMedium)
                                         Text(snippet.language, style = MaterialTheme.typography.labelSmall, color = EmeraldPulse)
                                     }
-                                    IconButton(onClick = {
-                                        title = snippet.title
-                                        language = snippet.language
-                                        sourceCode = snippet.sourceCode
-                                    }) {
+                                    IconButton(
+                                        onClick = {
+                                            title = snippet.title
+                                            language = snippet.language
+                                            sourceCode = snippet.sourceCode
+                                        },
+                                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                                    ) {
                                         Icon(Icons.Rounded.OpenInNew, contentDescription = "Load snippet", tint = NeonCyan, modifier = Modifier.size(18.dp))
                                     }
-                                    IconButton(onClick = { onDeleteSnippet(snippet.id) }) {
+                                    IconButton(
+                                        onClick = { onDeleteSnippet(snippet.id) },
+                                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                                    ) {
                                         Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete snippet", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                                     }
                                 }

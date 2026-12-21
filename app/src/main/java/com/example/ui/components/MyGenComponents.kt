@@ -12,6 +12,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +27,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -152,13 +158,17 @@ fun MyGenVoiceOrb(
         else -> NeonCyan.copy(alpha = 0.45f)
     }
 
-    val dynamicScale = 1f + (rmsLevel * 0.14f)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val dynamicScale = 1f + (rmsLevel * 0.14f) + (if (isHovered) 0.04f else 0f)
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(size + 28.dp)
             .clip(CircleShape)
+            .hoverable(interactionSource)
+            .pointerHoverIcon(PointerIcon.Hand)
             .clickable(onClick = onClick)
             .testTag("mygen_voice_orb_button"),
     ) {
@@ -254,7 +264,10 @@ fun ModeSelectorRow(
                     width = 1.dp,
                     color = if (selected) accent else ObsidianOutline,
                 ),
-                modifier = Modifier.testTag("mode_chip_${mode.name.lowercase()}"),
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .testTag("mode_chip_${mode.name.lowercase()}"),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -347,7 +360,10 @@ fun ActionLaunchBadge(
         shape = RoundedCornerShape(12.dp),
         color = SolarAmber.copy(alpha = 0.14f),
         border = BorderStroke(1.dp, SolarAmber.copy(alpha = 0.55f)),
-        modifier = modifier.testTag("action_launch_chip"),
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .pointerHoverIcon(PointerIcon.Hand)
+            .testTag("action_launch_chip"),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -367,5 +383,37 @@ fun ActionLaunchBadge(
                 fontWeight = FontWeight.SemiBold,
             )
         }
+    }
+}
+
+@Composable
+fun LaptopKeyCapBadge(
+    keys: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(7.dp),
+            color = ObsidianElevated,
+            border = BorderStroke(1.dp, ObsidianOutline),
+        ) {
+            Text(
+                text = keys,
+                fontFamily = JetBrainsMonoFontFamily,
+                fontSize = 11.sp,
+                color = NeonCyan,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

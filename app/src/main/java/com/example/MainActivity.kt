@@ -11,15 +11,21 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -27,6 +33,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -45,10 +52,23 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -148,6 +168,7 @@ private fun MyGenAgentOsShell(launchedAsAssistant: Boolean) {
 
     var currentTab by remember { mutableStateOf(MyGenTab.AGENT) }
     var wakeWordActive by remember { mutableStateOf(false) }
+    val commandFocusRequester = remember { FocusRequester() }
 
     var voiceEngineHolder: VoiceEngine? by remember { mutableStateOf(null) }
     val voiceEngine = remember {
@@ -209,8 +230,17 @@ private fun MyGenAgentOsShell(launchedAsAssistant: Boolean) {
         }
     }
 
+    fun toggleWakeWord() {
+        if (wakeWordActive) {
+            wakeWordActive = false
+            voiceEngine.stopAllListening()
+        } else {
+            ensureMicAndRun("wake")
+        }
+    }
+
     // Automatically activate hands-free "Hi / MyGen" listening when mic permission is already granted
-    // or when launched directly as the Android 17 system assistant.
+    // or when launched directly as the Android assistant.
     LaunchedEffect(launchedAsAssistant) {
         val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
@@ -227,7 +257,55 @@ private fun MyGenAgentOsShell(launchedAsAssistant: Boolean) {
         BackHandler { currentTab = MyGenTab.AGENT }
     }
 
-    ObsidianBackdrop {
+    ObsidianBackdrop(
+        modifier = Modifier.onPreviewKeyEvent { keyEvent ->
+            if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when {
+                keyEvent.isCtrlPressed && keyEvent.key == Key.One -> {
+                    currentTab = MyGenTab.AGENT
+                    true
+                }
+                keyEvent.isCtrlPressed && keyEvent.key == Key.Two -> {
+                    currentTab = MyGenTab.APPS
+                    true
+                }
+                keyEvent.isCtrlPressed && keyEvent.key == Key.Three -> {
+                    currentTab = MyGenTab.ACTIONS
+                    true
+                }
+                keyEvent.isCtrlPressed && keyEvent.key == Key.Four -> {
+                    currentTab = MyGenTab.STUDIO
+                    true
+                }
+                keyEvent.isCtrlPressed && keyEvent.key == Key.Five -> {
+                    currentTab = MyGenTab.SETTINGS
+                    true
+                }
+                keyEvent.isCtrlPressed && keyEvent.key == Key.K -> {
+                    currentTab = MyGenTab.AGENT
+                    runCatching { commandFocusRequester.requestFocus() }
+                    true
+                }
+                keyEvent.isCtrlPressed && keyEvent.isShiftPressed && keyEvent.key == Key.W -> {
+                    toggleWakeWord()
+                    true
+                }
+                keyEvent.isCtrlPressed && keyEvent.key == Key.M -> {
+                    if (voiceState == VoiceState.SPEAKING) voiceEngine.stopSpeaking() else ensureMicAndRun("single")
+                    true
+                }
+                keyEvent.key == Key.Escape -> {
+                    if (voiceState == VoiceState.SPEAKING) {
+                        voiceEngine.stopSpeaking()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                else -> false
+            }
+        }
+    ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isExpanded = maxWidth >= 600.dp
 
@@ -235,6 +313,7 @@ private fun MyGenAgentOsShell(launchedAsAssistant: Boolean) {
                 when (currentTab) {
                     MyGenTab.AGENT -> AgentHomeScreen(
                         messagesState = messagesState,
+                        actionsState = actionsState,
                         activeMode = activeMode,
                         isBusy = isAgentBusy,
                         streamingReply = streamingReply,
@@ -244,12 +323,8 @@ private fun MyGenAgentOsShell(launchedAsAssistant: Boolean) {
                         partialTranscript = partialTranscript,
                         rmsLevel = rmsLevel,
                         wakeWordActive = wakeWordActive,
-                        onToggleWakeWord = {
-                            if (wakeWordActive) {
-                                wakeWordActive = false
-                                voiceEngine.stopAllListening()
-                            } else ensureMicAndRun("wake")
-                        },
+                        commandFocusRequester = commandFocusRequester,
+                        onToggleWakeWord = ::toggleWakeWord,
                         onTapOrb = { ensureMicAndRun("single") },
                         onStopSpeaking = { voiceEngine.stopSpeaking() },
                         onSelectMode = viewModel::selectMode,
@@ -305,7 +380,28 @@ private fun MyGenAgentOsShell(launchedAsAssistant: Boolean) {
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
-                    NavigationRail(containerColor = ObsidianSurface) {
+                    NavigationRail(
+                        containerColor = ObsidianSurface,
+                        header = {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_mygen_orb),
+                                    contentDescription = "MyGen",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(38.dp).clip(CircleShape),
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "MyGen",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NeonCyan,
+                                )
+                            }
+                        },
+                    ) {
                         MyGenTab.entries.forEach { tab ->
                             NavigationRailItem(
                                 selected = tab == currentTab,
@@ -319,7 +415,9 @@ private fun MyGenAgentOsShell(launchedAsAssistant: Boolean) {
                                     unselectedIconColor = SlateSecondary,
                                     unselectedTextColor = SlateSecondary,
                                 ),
-                                modifier = Modifier.testTag(tab.testTag),
+                                modifier = Modifier
+                                    .pointerHoverIcon(PointerIcon.Hand)
+                                    .testTag(tab.testTag),
                             )
                         }
                     }

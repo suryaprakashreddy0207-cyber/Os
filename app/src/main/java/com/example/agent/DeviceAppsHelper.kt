@@ -2,6 +2,8 @@ package com.example.agent
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
@@ -24,6 +26,8 @@ data class AndroidSystemStatus(
     val deviceModel: String,
     val batteryPercent: Int,
     val installedAppCount: Int,
+    val isDesktopFormFactor: Boolean = false,
+    val hasHardwareKeyboard: Boolean = false,
 )
 
 object DeviceAppsHelper {
@@ -32,12 +36,20 @@ object DeviceAppsHelper {
     fun getSystemStatus(context: Context, appCount: Int): AndroidSystemStatus {
         val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
         val battery = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.coerceIn(0, 100) ?: -1
+        val config = context.resources.configuration
+        val pm = context.packageManager
+        val isPc = runCatching { pm.hasSystemFeature(PackageManager.FEATURE_PC) }.getOrDefault(false)
+        val isDeskUi = (config.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_DESK
+        val hasHwKb = config.keyboard == Configuration.KEYBOARD_QWERTY ||
+            config.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
         return AndroidSystemStatus(
             androidVersion = Build.VERSION.RELEASE ?: "17",
             apiLevel = Build.VERSION.SDK_INT,
             deviceModel = "${Build.MANUFACTURER.orEmpty()} ${Build.MODEL.orEmpty()}".trim().ifEmpty { "Android Device" },
             batteryPercent = battery,
             installedAppCount = appCount,
+            isDesktopFormFactor = isPc || isDeskUi || config.smallestScreenWidthDp >= 600,
+            hasHardwareKeyboard = hasHwKb,
         )
     }
 

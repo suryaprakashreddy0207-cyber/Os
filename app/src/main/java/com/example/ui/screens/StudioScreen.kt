@@ -13,10 +13,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +28,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -103,112 +108,214 @@ fun StudioScreen(
     var activeToolIdx by remember { mutableIntStateOf(0) }
     val tools = listOf("Image", "Vision & Video", "Audio & TTS", "Maps")
 
-    LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxSize().widthIn(max = 820.dp),
-    ) {
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(126.dp)
-                    .clip(RoundedCornerShape(20.dp)),
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_studio_banner),
-                    contentDescription = "MyGen Multimodal Studio",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(ObsidianVoid.copy(alpha = 0.9f), ObsidianVoid.copy(alpha = 0.25f))
-                            )
-                        )
-                        .padding(18.dp),
-                ) {
-                    Column(modifier = Modifier.align(Alignment.CenterStart)) {
-                        Text("STUDIO", style = MaterialTheme.typography.labelSmall, color = IrisViolet)
-                        Spacer(Modifier.height(4.dp))
-                        Text("Multimodal Lab", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
-                        Text("Create, analyze, transcribe & explore", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isWideLaptop = maxWidth >= 900.dp
 
-        item {
+        if (isWideLaptop) {
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 1240.dp)
+                    .padding(horizontal = 20.dp),
             ) {
-                tools.forEachIndexed { idx, label ->
-                    val selected = activeToolIdx == idx
-                    Surface(
-                        onClick = { activeToolIdx = idx },
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (selected) IrisViolet.copy(alpha = 0.18f) else ObsidianContainer,
-                        border = BorderStroke(1.dp, if (selected) IrisViolet else ObsidianOutline),
-                        modifier = Modifier.testTag("studio_tool_$idx"),
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (selected) IrisViolet else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            when (activeToolIdx) {
-                0 -> ImageToolCard(imageState = imageState, onGenerate = onGenerateImage)
-                1 -> VisionVideoToolCard(mediaState = mediaState, onAnalyzeImage = onAnalyzeImage, onAnalyzeVideo = onAnalyzeVideo)
-                2 -> AudioTtsToolCard(audioState = audioState, onTranscribe = onTranscribeAudio, onSpeak = onSpeakText)
-                3 -> MapsToolCard(mapsState = mapsState, onSearch = onSearchPlaces)
-            }
-        }
-
-        when (recordsState) {
-            is UiState.Success -> {
-                if (recordsState.data.isNotEmpty()) {
+                LazyColumn(
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(0.62f).fillMaxHeight(),
+                ) {
                     item {
-                        Text(
-                            "Recent Studio History",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 6.dp),
+                        StudioBannerHeader()
+                    }
+                    item {
+                        StudioToolSelectorRow(
+                            tools = tools,
+                            activeToolIdx = activeToolIdx,
+                            onSelect = { activeToolIdx = it },
                         )
                     }
-                    items(recordsState.data.take(12), key = { it.id }) { rec ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = ObsidianContainer,
-                            border = BorderStroke(1.dp, ObsidianOutline),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                    Text(StudioTool.fromRaw(rec.tool).label, style = MaterialTheme.typography.labelSmall, color = NeonCyan)
-                                    val meta = listOfNotNull(rec.aspectRatio, rec.resolution).joinToString(" · ")
-                                    if (meta.isNotEmpty()) {
-                                        Text(meta, style = MaterialTheme.typography.labelSmall, color = SolarAmber)
-                                    }
-                                }
-                                Text(rec.prompt, style = MaterialTheme.typography.titleSmall, maxLines = 2)
-                                Text(rec.resultSummary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
-                            }
+                    item {
+                        when (activeToolIdx) {
+                            0 -> ImageToolCard(imageState = imageState, onGenerate = onGenerateImage)
+                            1 -> VisionVideoToolCard(mediaState = mediaState, onAnalyzeImage = onAnalyzeImage, onAnalyzeVideo = onAnalyzeVideo)
+                            2 -> AudioTtsToolCard(audioState = audioState, onTranscribe = onTranscribeAudio, onSpeak = onSpeakText)
+                            3 -> MapsToolCard(mapsState = mapsState, onSearch = onSearchPlaces)
                         }
                     }
                 }
+
+                LazyColumn(
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(0.38f).fillMaxHeight(),
+                ) {
+                    item {
+                        Text(
+                            "Recent Studio History",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NeonCyan,
+                            modifier = Modifier.padding(vertical = 4.dp),
+                        )
+                    }
+                    when (recordsState) {
+                        is UiState.Success -> {
+                            if (recordsState.data.isEmpty()) {
+                                item {
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = ObsidianContainer,
+                                        border = BorderStroke(1.dp, ObsidianOutline),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(
+                                            "Generated images, vision insights, transcriptions, and maps queries appear here.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(14.dp),
+                                        )
+                                    }
+                                }
+                            } else {
+                                items(recordsState.data.take(16), key = { it.id }) { rec ->
+                                    StudioHistoryCard(rec)
+                                }
+                            }
+                        }
+                        else -> Unit
+                    }
+                }
             }
-            else -> Unit
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize().widthIn(max = 820.dp),
+            ) {
+                item { StudioBannerHeader() }
+                item {
+                    StudioToolSelectorRow(
+                        tools = tools,
+                        activeToolIdx = activeToolIdx,
+                        onSelect = { activeToolIdx = it },
+                    )
+                }
+                item {
+                    when (activeToolIdx) {
+                        0 -> ImageToolCard(imageState = imageState, onGenerate = onGenerateImage)
+                        1 -> VisionVideoToolCard(mediaState = mediaState, onAnalyzeImage = onAnalyzeImage, onAnalyzeVideo = onAnalyzeVideo)
+                        2 -> AudioTtsToolCard(audioState = audioState, onTranscribe = onTranscribeAudio, onSpeak = onSpeakText)
+                        3 -> MapsToolCard(mapsState = mapsState, onSearch = onSearchPlaces)
+                    }
+                }
+
+                when (recordsState) {
+                    is UiState.Success -> {
+                        if (recordsState.data.isNotEmpty()) {
+                            item {
+                                Text(
+                                    "Recent Studio History",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
+                            }
+                            items(recordsState.data.take(12), key = { it.id }) { rec ->
+                                StudioHistoryCard(rec)
+                            }
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioBannerHeader() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(126.dp)
+            .clip(RoundedCornerShape(20.dp)),
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.img_studio_banner),
+            contentDescription = "MyGen Multimodal Studio",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(ObsidianVoid.copy(alpha = 0.9f), ObsidianVoid.copy(alpha = 0.25f))
+                    )
+                )
+                .padding(18.dp),
+        ) {
+            Column(modifier = Modifier.align(Alignment.CenterStart)) {
+                Text("STUDIO", style = MaterialTheme.typography.labelSmall, color = IrisViolet)
+                Spacer(Modifier.height(4.dp))
+                Text("Multimodal Lab", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+                Text("Create, analyze, transcribe & explore", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioToolSelectorRow(
+    tools: List<String>,
+    activeToolIdx: Int,
+    onSelect: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        tools.forEachIndexed { idx, label ->
+            val selected = activeToolIdx == idx
+            Surface(
+                onClick = { onSelect(idx) },
+                shape = RoundedCornerShape(14.dp),
+                color = if (selected) IrisViolet.copy(alpha = 0.18f) else ObsidianContainer,
+                border = BorderStroke(1.dp, if (selected) IrisViolet else ObsidianOutline),
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .testTag("studio_tool_$idx"),
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) IrisViolet else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioHistoryCard(rec: StudioRecord) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = ObsidianContainer,
+        border = BorderStroke(1.dp, ObsidianOutline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Text(StudioTool.fromRaw(rec.tool).label, style = MaterialTheme.typography.labelSmall, color = NeonCyan)
+                val meta = listOfNotNull(rec.aspectRatio, rec.resolution).joinToString(" · ")
+                if (meta.isNotEmpty()) {
+                    Text(meta, style = MaterialTheme.typography.labelSmall, color = SolarAmber)
+                }
+            }
+            Text(rec.prompt, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+            Text(rec.resultSummary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
         }
     }
 }
@@ -267,6 +374,9 @@ private fun ImageToolCard(
                         shape = RoundedCornerShape(10.dp),
                         color = if (selected) NeonCyan.copy(alpha = 0.16f) else ObsidianVoid,
                         border = BorderStroke(1.dp, if (selected) NeonCyan else ObsidianOutline),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .pointerHoverIcon(PointerIcon.Hand),
                     ) {
                         Text(
                             text = item.label,
@@ -287,7 +397,10 @@ private fun ImageToolCard(
                         shape = RoundedCornerShape(10.dp),
                         color = if (selected) SolarAmber.copy(alpha = 0.16f) else ObsidianVoid,
                         border = BorderStroke(1.dp, if (selected) SolarAmber else ObsidianOutline),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .pointerHoverIcon(PointerIcon.Hand),
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
                             Text(
