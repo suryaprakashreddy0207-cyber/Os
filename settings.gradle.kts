@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "MyGen"
+rootProject.name = "WinOS 11"
 
 include(":app")

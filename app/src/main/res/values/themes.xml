@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.MyGen" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#07090F</item>
+    <style name="Theme.WinOS11" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#070E1F</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

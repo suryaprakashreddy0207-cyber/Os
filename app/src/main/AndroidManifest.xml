@@ -2,13 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.type.pc" android:required="false" />
 
     <queries>
@@ -40,14 +39,8 @@
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="smsto" />
         </intent>
-        <intent>
-            <action android:name="android.speech.RecognitionService" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
-        <package android:name="com.google.android.youtube" />
         <package android:name="com.android.chrome" />
+        <package android:name="com.google.android.youtube" />
         <package android:name="com.google.android.gm" />
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.google.android.apps.photos" />
@@ -65,10 +58,6 @@
         <package android:name="com.spotify.music" />
         <package android:name="com.instagram.android" />
         <package android:name="com.amazon.mShop.android.shopping" />
-        <package android:name="com.ubercab" />
-        <package android:name="com.dd.doordash" />
-        <package android:name="in.swiggy.android" />
-        <package android:name="com.application.zomato" />
         <package android:name="com.google.android.calendar" />
         <package android:name="com.google.android.deskclock" />
         <package android:name="com.android.vending" />
@@ -82,16 +71,18 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.MyGen">
+        android:usesCleartextTraffic="false"
+        android:theme="@style/Theme.WinOS11">
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
             android:launchMode="singleTask"
+            android:stateNotNeeded="true"
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.MyGen">
+            android:theme="@style/Theme.WinOS11">
             <meta-data
                 android:name="WindowManagerPreference:SuppressWindowControlNavigationButton"
                 android:value="true" />
@@ -99,13 +90,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Android 17 integrated system assistant / voice trigger filters -->
+            <!-- Allow WinOS 11 to act as the device Home Screen Operating System -->
             <intent-filter>
-                <action android:name="android.intent.action.ASSIST" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

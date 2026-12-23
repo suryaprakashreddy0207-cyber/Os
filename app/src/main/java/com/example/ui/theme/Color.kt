@@ -2,30 +2,35 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Obsidian Neural Console Palette
-val ObsidianVoid = Color(0xFF07090F)
-val ObsidianSurface = Color(0xFF0D111A)
-val ObsidianContainer = Color(0xFF131926)
-val ObsidianElevated = Color(0xFF1B2335)
-val ObsidianOutline = Color(0xFF28334A)
-val ObsidianOutlineSoft = Color(0xFF1E273B)
+// Fluent Windows 11 inspired accent colors
+val WinBlue = Color(0xFF0078D4)
+val WinSky = Color(0xFF60CDFF)
+val WinCyanAccent = Color(0xFF00B7C3)
+val WinVioletAccent = Color(0xFF8764B8)
+val WinEmeraldAccent = Color(0xFF107C10)
+val WinCoralAccent = Color(0xFFE74856)
 
-val NeonCyan = Color(0xFF22E3F5)
-val NeonCyanDeep = Color(0xFF009DB0)
-val NeonCyanContainer = Color(0xFF0A2E38)
+// Dark Mica & Acrylic Surfaces
+val MicaDarkBg = Color(0xFF1C1C1C)
+val MicaDarkAlt = Color(0xFF202020)
+val AcrylicDarkPanel = Color(0xE820232A)
+val AcrylicDarkElevated = Color(0xFF2B2E36)
+val DarkSurfaceStroke = Color(0x33FFFFFF)
+val DarkTextPrimary = Color(0xFFF3F6FA)
+val DarkTextSecondary = Color(0xFFB4BCCB)
 
-val IrisViolet = Color(0xFF8B7CFF)
-val IrisContainer = Color(0xFF221D45)
+// Light Mica & Acrylic Surfaces
+val MicaLightBg = Color(0xFFF3F3F3)
+val MicaLightAlt = Color(0xFFF9F9F9)
+val AcrylicLightPanel = Color(0xECF3F6FB)
+val AcrylicLightElevated = Color(0xFFFFFFFF)
+val LightSurfaceStroke = Color(0x22000000)
+val LightTextPrimary = Color(0xFF1A1D24)
+val LightTextSecondary = Color(0xFF5A6373)
 
-val SolarAmber = Color(0xFFFFB84D)
-val SolarAmberContainer = Color(0xFF38270D)
-
-val EmeraldPulse = Color(0xFF2CE5A7)
-val EmeraldContainer = Color(0xFF0D3326)
-
-val CrimsonError = Color(0xFFFF5F73)
-val CrimsonContainer = Color(0xFF3D141D)
-
-val IceWhite = Color(0xFFF2F5FA)
-val SlateSecondary = Color(0xFF93A0B8)
-val SlateMuted = Color(0xFF63708A)
+// Semantic status colors
+val WinStatusGreen = Color(0xFF6CCB5F)
+val WinStatusAmber = Color(0xFFFCE100)
+val WinStatusRed = Color(0xFFFF6B6B)
+val WinFolderGold = Color(0xFFF4C542)
+val WinFileBlue = Color(0xFF4CC2FF)
